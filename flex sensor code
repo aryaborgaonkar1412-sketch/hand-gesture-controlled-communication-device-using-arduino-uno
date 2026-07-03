@@ -1,0 +1,77 @@
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+
+// Initialize LCD (Change address 0x27 to 0x3F if your LCD uses that)
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+// Define flex sensor pins
+const int flex1 = A0; // Thumb
+const int flex2 = A1; // Index
+const int flex3 = A2; // Middle
+const int flex4 = A3; // Ring
+const int flex5 = A6; // Little finger
+
+// Variables for readings
+int val1, val2, val3, val4, val5;
+
+void setup() {
+  lcd.init();
+  lcd.backlight();
+  Serial.begin(9600);
+  lcd.setCursor(0, 0);
+  lcd.print("Sign Translator");
+  delay(1500);
+  lcd.clear();
+}
+
+void loop() {
+  // Read all flex sensors
+  val1 = analogRead(flex1);
+  val2 = analogRead(flex2);
+  val3 = analogRead(flex3);
+  val4 = analogRead(flex4);
+  val5 = analogRead(flex5);
+
+  // Print values to Serial (for calibration)
+  Serial.print("F1: "); Serial.print(val1);
+  Serial.print("\tF2: "); Serial.print(val2);
+  Serial.print("\tF3: "); Serial.print(val3);
+  Serial.print("\tF4: "); Serial.print(val4);
+  Serial.print("\tF5: "); Serial.println(val5);
+
+  // Detect gesture
+  char letter = detectLetter(val1, val2, val3, val4, val5);
+
+  // Display result
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print("Detected: ");
+  lcd.setCursor(10, 0);
+  lcd.print(letter);
+
+  delay(500);
+}
+
+char detectLetter(int f1, int f2, int f3, int f4, int f5) {
+  // Example threshold logic (adjust these values after calibration)
+  // Each "if" block represents an approximate finger-bending pattern for a gesture
+
+  // Gesture A: All fingers bent except thumb
+  if (f1 < 400 && f2 > 600 && f3 > 600 && f4 > 600 && f5 > 600)
+    return 'A';
+
+  // Gesture B: All fingers straight except thumb
+  else if (f1 > 600 && f2 < 400 && f3 < 400 && f4 < 400 && f5 < 400)
+    return 'B';
+
+  // Gesture C: Curved all fingers moderately (mid-bend)
+  else if (f1 > 500 && f2 > 500 && f3 > 500 && f4 > 500 && f5 > 500)
+    return 'C';
+
+  // Gesture D: Index straight, others bent
+  else if (f1 > 600 && f2 < 400 && f3 > 600 && f4 > 600 && f5 > 600)
+    return 'D';
+
+  else
+    return '-'; // Unknown gesture
+}
